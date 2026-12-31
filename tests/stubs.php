@@ -8,6 +8,7 @@ $GLOBALS['__opt'] = []; $GLOBALS['__posts'] = []; $GLOBALS['__meta'] = []; $GLOB
 $GLOBALS['__urls'] = []; $GLOBALS['__transients'] = []; $GLOBALS['__cron'] = [];
 class WP_Post { public $ID; public $post_content = ''; public $post_title = ''; public $post_type = 'page'; public $post_status = 'publish'; public $post_name = '';
 	function __construct( $a = [] ) { foreach ( $a as $k => $v ) $this->$k = $v; } }
+class WP_REST_Request { private $p = []; function __construct( $m = 'POST', $r = '' ) {} function set_param( $k, $v ) { $this->p[ $k ] = $v; } function get_param( $k ) { return $this->p[ $k ] ?? null; } }
 class WP_REST_Response { public $data; public $status; function __construct( $d = null, $s = 200 ) { $this->data = $d; $this->status = $s; } }
 class WP_Query { public $posts = []; function __construct( $args ) {
 	$ids = []; foreach ( $GLOBALS['__posts'] as $p ) if ( $p->post_status === 'publish' && in_array( $p->post_type, (array) $args['post_type'], true ) && ! in_array( $p->ID, $args['post__not_in'] ?? [], true ) ) $ids[] = $p->ID;
@@ -40,8 +41,7 @@ function esc_textarea( $s ) { return htmlspecialchars( (string) $s ); } function
 function untrailingslashit( $s ) { return rtrim( $s, '/\\' ); } function trailingslashit( $s ) { return untrailingslashit( $s ) . '/'; }
 function remove_accents( $s ) { return strtr( $s, [ 'ă'=>'a','â'=>'a','î'=>'i','ș'=>'s','ş'=>'s','ț'=>'t','ţ'=>'t','Ă'=>'A','Â'=>'A','Î'=>'I','Ș'=>'S','Ş'=>'S','Ț'=>'T','Ţ'=>'T','é'=>'e','–'=>'-' ] ); }
 function current_time( $type ) { return $type === 'timestamp' ? $GLOBALS['__now'] : date( 'Y-m-d H:i:s', $GLOBALS['__now'] ); }
-function wp_date( $fmt, $ts = null ) { $ts = $ts ?? $GLOBALS['__now']; $ro = [ 1=>'ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie' ];
-	if ( $fmt === 'j F Y' ) return date( 'j', $ts ) . ' ' . $ro[ (int) date( 'n', $ts ) ] . ' ' . date( 'Y', $ts ); return date( $fmt, $ts ); }
+function wp_date( $fmt, $ts = null ) { $ts = $ts ?? $GLOBALS['__now']; return date( $fmt, $ts ); } // ca pe site: numele lunilor vin în engleză
 function add_action( $h, $cb, $prio = 10, $n = 1 ) { $GLOBALS['__actions'][ $h ][] = [ $cb, $prio, $n ]; return true; }
 function add_filter( $h, $cb, $prio = 10, $n = 1 ) { return add_action( $h, $cb, $prio, $n ); }
 function do_action( $h, ...$args ) { $list = $GLOBALS['__actions'][ $h ] ?? []; usort( $list, fn( $a, $b ) => $a[1] <=> $b[1] ); if ( ! $args ) $args = [ '' ];

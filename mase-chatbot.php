@@ -3,7 +3,7 @@
  * Plugin Name: MASE – Asistentul Facultății de Management
  * Plugin URI:  https://management.ase.ro
  * Description: Chatbot pentru site-ul Facultății de Management (ASE București). Răspunde din conținutul site-ului și din FAQ, cu Claude API.
- * Version:     1.4.5
+ * Version:     1.5.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Author:      Facultatea de Management, ASE București
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MASE_VERSION', '1.4.5' );
+define( 'MASE_VERSION', '1.5.0' );
 define( 'MASE_FILE', __FILE__ );
 define( 'MASE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MASE_URL', plugin_dir_url( __FILE__ ) );
@@ -134,21 +134,40 @@ function mase_enqueue_widget() {
 	$os = max( 0, (int) $s['offset_side'] );
 	wp_add_inline_style( 'mase-widget', sprintf( ':root{--mase-c:%s;--mase-ob:%dpx;--mase-os:%dpx}', esc_attr( $s['color'] ), $ob, $os ) );
 	wp_enqueue_script( 'mase-widget', MASE_URL . 'assets/widget.js', [], MASE_VERSION, true );
+	// textele ferestrei în limba paginii: engleză pe paginile în limba engleză ale site-ului, română pe celelalte
+	$ui = MASE_Settings::ui( mase_page_lang() );
 	wp_localize_script( 'mase-widget', 'MASE_CFG', [
 		'endpoint'   => esc_url_raw( rest_url( 'mase/v1/chat' ) ),
 		'assets'     => MASE_URL . 'assets/img/',
-		'title'      => $s['title'],
-		'subtitle'   => $s['subtitle'],
-		'greeting'   => $s['greeting'],
-		'topics'     => MASE_Settings::topics(),
+		'lang'       => $ui['lang'],
+		'title'      => $ui['title'],
+		'subtitle'   => $ui['subtitle'],
+		'greeting'   => $ui['greeting'],
+		'topics'     => $ui['topics'],
 		'color'      => $s['color'],
 		'position'   => $s['position'],
 		'launcher'   => $s['launcher'],
 		'mascot'     => $s['mascot'],
 		'startHidden'=> $is_home && $s['home_mode'] === 'collapsed',
-		'launcherText' => $s['launcher_text'],
+		'launcherText' => $ui['launcherText'],
 		'stream'     => (bool) $s['stream'],
-		'footer'     => $s['footer'],
-		'placeholder'=> __( 'Scrie un mesaj...', 'mase-chatbot' ),
+		'footer'     => $ui['footer'],
+		'placeholder'=> $ui['placeholder'],
 	] );
+}
+
+/**
+ * Limba paginii afișate: „en” doar când modulul de traducere al site-ului (Polylang sau WPML) spune că pagina este în engleză.
+ * Fără un astfel de modul rămâne „ro”, oricare ar fi limba în care este instalat WordPress.
+ */
+function mase_page_lang(): string {
+	$l = '';
+	try {
+		if ( function_exists( 'pll_current_language' ) ) $l = (string) pll_current_language( 'slug' );
+		if ( $l === '' && defined( 'ICL_SITEPRESS_VERSION' ) ) $l = (string) apply_filters( 'wpml_current_language', '' );
+		$l = (string) apply_filters( 'mase_page_lang', $l );
+	} catch ( Throwable $e ) {
+		$l = '';
+	}
+	return stripos( $l, 'en' ) === 0 ? 'en' : 'ro';
 }

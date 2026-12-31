@@ -39,6 +39,13 @@ Serverul trebuie să permită conexiuni HTTPS către `api.anthropic.com` (la fel
 - Limită: 20 de mesaje pe minut per vizitator (configurabil).
 - Pagina MASE arată numărul de întrebări din ultimele 30 de zile și costul estimat.
 
+## 5b. Limba engleză
+- Pe paginile în limba engleză ale site-ului (cele marcate ca atare de Polylang), fereastra MASE apare automat în engleză: subtitlu, mesaj de întâmpinare, subiecte, butoane. Textele se pot schimba în pagina MASE, la „Limba engleză”.
+- Răspunsurile rapide au o variantă în engleză (`knowledge/quick-answers-en.md`), cu aceleași subiecte ca în română și cu linkuri către paginile englezești. Orarul și programarea examenelor se iau din paginile în limba engleză (`>> URL | Prefix`), la fel ca în română.
+- Limba răspunsului este cea în care scrie vizitatorul; dacă nu reiese din mesaj (de exemplu un singur cuvânt, „erasmus”), se folosește limba paginii.
+- Bifa „Engleză automată” din pagina MASE oprește totul: MASE rămâne doar în română.
+- Când se schimbă un răspuns rapid în română, trebuie schimbat și cel în engleză.
+
 ## 6. Actualizări
 - **Automat (recomandat):** scrieți la „Actualizări” depozitul GitHub al modulului (`owner/mase-chatbot`) și lăsați bifat „Actualizare automată”. WordPress verifică de două ori pe zi și instalează singur versiunile noi; setările, cheia și indexul rămân neschimbate. În pagina MASE, la „Versiune modul”, apare starea, iar butonul „Actualizează acum” instalează imediat o versiune nouă. „Caută actualizări” forțează verificarea.
 - **Cum apare o versiune nouă:** orice modificare trimisă în depozit cu numărul de versiune crescut este testată automat (sintaxă PHP, salvare de pagini, orar și examene) și publicată ca versiune; dacă un test eșuează, nu se publică nimic și site-ul rămâne pe versiunea curentă.

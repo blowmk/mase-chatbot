@@ -21,7 +21,7 @@ class MASE_Admin {
 			$f = wp_unslash( $_POST );
 			$v = [
 				'enabled'      => empty( $f['enabled'] ) ? 0 : 1,
-				'home_mode'    => in_array( $f['home_mode'] ?? 'show', [ 'show', 'collapsed', 'off' ], true ) ? $f['home_mode'] : 'show',
+				'home_mode'    => in_array( $f['home_mode'] ?? '', [ 'show', 'collapsed', 'off' ], true ) ? $f['home_mode'] : 'show',
 				'model'        => in_array( $f['model'] ?? '', [ 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5' ], true ) ? $f['model'] : 'claude-haiku-5-5',
 				'effort'       => in_array( $f['effort'] ?? '', [ 'low', 'medium', 'high' ], true ) ? $f['effort'] : 'low',
 				'max_tokens'   => max( 256, min( 8000, (int) ( $f['max_tokens'] ?? 1500 ) ) ),
@@ -53,6 +53,18 @@ class MASE_Admin {
 				'auto_update'  => empty( $f['auto_update'] ) ? 0 : 1,
 				'delete_on_uninstall' => empty( $f['delete_on_uninstall'] ) ? 0 : 1,
 			];
+			// setările pentru engleză se salvează doar dacă formularul le conține (o pagină deschisă înaintea actualizării nu le are)
+			if ( ! empty( $f['has_en'] ) ) {
+				$v += [
+					'english'          => empty( $f['english'] ) ? 0 : 1,
+					'subtitle_en'      => sanitize_text_field( $f['subtitle_en'] ?? '' ),
+					'greeting_en'      => sanitize_textarea_field( $f['greeting_en'] ?? '' ),
+					'topics_en'        => sanitize_textarea_field( $f['topics_en'] ?? '' ),
+					'launcher_text_en' => sanitize_textarea_field( $f['launcher_text_en'] ?? '' ),
+					'footer_en'        => sanitize_text_field( $f['footer_en'] ?? '' ),
+					'quick_answers_en' => wp_kses_post( $f['quick_answers_en'] ?? '' ),
+				];
+			}
 			if ( ! empty( $f['api_key'] ) && MASE_Settings::env_key() === '' ) {
 				$v['api_key'] = trim( sanitize_text_field( $f['api_key'] ) );
 			}
@@ -244,6 +256,20 @@ class MASE_Admin {
 			<tr><th>Distanța butonului</th><td>de jos: <input type="number" name="offset_bottom" value="<?php echo (int) $s['offset_bottom']; ?>" min="0" max="600" class="small-text"> px · lateral: <input type="number" name="offset_side" value="<?php echo (int) $s['offset_side']; ?>" min="0" max="600" class="small-text"> px
 				<p class="description">Implicit 96 px de jos, ca butonul MASE să stea deasupra butonului „sus” al temei. Măriți valoarea dacă se suprapun.</p></td></tr>
 			<tr><th>Text subsol</th><td><input type="text" name="footer" class="large-text" value="<?php echo esc_attr( $s['footer'] ); ?>"></td></tr>
+		</table>
+		<h2 class="title">Limba engleză</h2>
+		<input type="hidden" name="has_en" value="1">
+		<table class="form-table">
+			<tr><th>Engleză automată</th><td><label><input type="checkbox" name="english" value="1" <?php checked( $s['english'] ); ?>> Pe paginile în limba engleză ale site-ului, fereastra MASE și răspunsurile rapide apar în engleză</label>
+				<p class="description">Limba paginii se ia de la site (Polylang). Indiferent de pagină, dacă vizitatorul scrie în engleză primește răspunsul în engleză, iar dacă scrie în română, în română. Debifat: MASE rămâne doar în română.</p></td></tr>
+			<tr><th>Subtitlu</th><td><input type="text" name="subtitle_en" class="regular-text" value="<?php echo esc_attr( $s['subtitle_en'] ); ?>"></td></tr>
+			<tr><th>Mesaj de întâmpinare</th><td><textarea name="greeting_en" rows="3" class="large-text"><?php echo esc_textarea( $s['greeting_en'] ); ?></textarea></td></tr>
+			<tr><th>Subiecte (butoane)</th><td><textarea name="topics_en" rows="7" class="large-text code"><?php echo esc_textarea( $s['topics_en'] ); ?></textarea>
+				<p class="description">Același format ca la subiectele în română. Gol = se folosesc subiectele în română.</p></td></tr>
+			<tr><th>Textul din bula mascotei</th><td><textarea name="launcher_text_en" rows="2" class="regular-text" placeholder="Hi! I'm MASE.&#10;How can I help you?"><?php echo esc_textarea( $s['launcher_text_en'] ); ?></textarea></td></tr>
+			<tr><th>Text subsol</th><td><input type="text" name="footer_en" class="large-text" value="<?php echo esc_attr( $s['footer_en'] ); ?>"></td></tr>
+			<tr><th>Răspunsuri rapide în engleză (fără cost)</th><td><textarea name="quick_answers_en" rows="12" class="large-text code" placeholder="Gol = se folosește documentația implicită din modul (knowledge/quick-answers-en.md), cu aceleași subiecte ca în română"><?php echo esc_textarea( $s['quick_answers_en'] ); ?></textarea>
+				<p class="description">Același format ca răspunsurile rapide în română; liniile se pot scrie și cu numele englezești: <code>keys:</code>, <code>source:</code>, <code>current:</code>, <code>outdated:</code>, <code>short:</code>. Pașii ghidați (<code>&gt;&gt; URL | Prefix</code>) se iau din paginile în limba engleză ale site-ului.</p></td></tr>
 		</table>
 		<p><button class="button button-primary" name="mase_action" value="save">Salvează setările</button>
 		<?php if ( $key_source === 'option' ) : ?> <button class="button" name="mase_action" value="clear_key" onclick="return confirm('Ștergeți cheia API?')">Șterge cheia</button><?php endif; ?></p>

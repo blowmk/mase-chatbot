@@ -6,7 +6,7 @@ Site: https://management.ase.ro (română și engleză). Adresa: Str. Căderea B
 Decan: Prof. univ. dr. Ion Popa (ion.popa@man.ase.ro, audiențe luni 10:30–12:00, sala 0020). Prodecani: Prof. univ. dr. Claudiu Cicea (activitate didactică), Conf. univ. dr. Răzvan-Andrei Corboș (viața studențească și relația cu mediul economic), Prof. univ. dr. Cezar Petre Simion (cercetare și relații internaționale). Detalii și audiențe: https://management.ase.ro/facultatea-management-conducere/
 
 ## Secretariat
-Sala 0020; secretariat@man.ase.ro; 021 319.19.00 / 021 319.19.01. Program cu publicul: luni 11–13; marți 11–13 și 16–18; miercuri 11–13; joi 11–13 și 16–18; vineri închis; în sesiuni și vacanțe nu se lucrează cu publicul după 16:00. Repartizare: Daniela Bombariu (int. 157) – ID toți anii și masterat; Dumitra Doinița Călărașu (int. 120) – anul I IF și anul III suplimentar IF română, toți anii IF engleză; Lidia Șuțan (int. 230) – anii I–II IF română; secretar-șef Gina Cordaș (int. 230).
+Sala 0020; secretariat@man.ase.ro; 021 319.19.00 / 021 319.19.01. Program cu publicul: luni 11–13; marți 11–13 și 16–18; miercuri 11–13; joi 11–13 și 16–18; vineri închis; în sesiuni și vacanțe nu se lucrează cu publicul după 16:00. Repartizare: Daniela Bombariu (int. 157) – ID toți anii și masterat; Dumitra Doinița Călărașu (int. 120) – toți anii IF în limba engleză și anul II IF în limba română; Lidia Șuțan (int. 230) – anii I, III și III suplimentar IF în limba română; secretar-șef Gina Cordaș (int. 209).
 
 ## Programe de studii
 - Licență (3 ani): Management IF, Management ID, Management IF în limba engleză. https://management.ase.ro/programe-de-licenta/

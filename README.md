@@ -5,7 +5,7 @@ Modul WordPress: chatbot pentru site-ul Facultății de Management (ASE Bucureș
 ## Cum ajunge o versiune nouă pe site
 
 1. O modificare este trimisă pe ramura `main`, cu numărul de versiune crescut în `mase-chatbot.php` și în `readme.txt`.
-2. GitHub rulează testele (`tests/run.sh`): sintaxa PHP, salvarea de pagini, orarul și programarea examenelor citite din paginile Elementor.
+2. GitHub rulează testele (`tests/run.sh`): sintaxa PHP, salvarea de pagini, orarul și programarea examenelor citite din paginile Elementor, răspunsurile în română și în engleză.
 3. Dacă testele trec, se publică automat versiunea (Release) cu arhiva `mase-chatbot.zip`. Dacă un test eșuează, nu se publică nimic.
 4. Site-ul verifică versiunile publicate și WordPress o instalează singur (de două ori pe zi). Din pagina MASE, „Actualizează acum” o instalează imediat.
 

@@ -3,7 +3,7 @@ Contributors: facultateademanagement
 Requires at least: 6.4
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 1.4.5
+Stable tag: 1.5.0
 License: GPLv2 or later
 
 Chatbot pentru site-ul Facultății de Management (ASE București). Răspunde din conținutul site-ului (indexat zilnic), dintr-un FAQ editabil și, la nevoie, printr-o căutare live limitată la site-urile ASE. Folosește Claude API.
@@ -15,6 +15,14 @@ Chatbot pentru site-ul Facultății de Management (ASE București). Răspunde di
 4. Butonul MASE apare automat pe toate paginile publice.
 
 == Changelog ==
+= 1.5.0 =
+* MASE în engleză: pe paginile în limba engleză ale site-ului, fereastra (titlu, întâmpinare, subiecte, butoane) apare în engleză.
+* Răspunsuri rapide în engleză, fără cost, pentru aceleași subiecte ca în română, cu linkuri către paginile în limba engleză; orarul și programarea examenelor se iau din paginile englezești.
+* Limba răspunsului urmează limba în care scrie vizitatorul: o întrebare în engleză primește răspuns în engleză și pe o pagină în română, și invers.
+* Data „ultima actualizare” apare în limba răspunsului (nu mai apare în engleză în răspunsurile în română).
+* Corecție: repartizarea pe secretare și interiorul secretarului-șef, după pagina actuală a secretariatului.
+* Abrevierile de două litere („ÎD”, „MP”) nu se mai folosesc pe butoane când numele întreg încape.
+
 = 1.4.5 =
 * Actualizare automată: cu depozitul GitHub setat, WordPress instalează singur versiunile noi (verifică de două ori pe zi). Nu mai este nevoie de încărcarea arhivei.
 * Buton „Actualizează acum” în pagina MASE, pentru instalarea imediată a unei versiuni noi.

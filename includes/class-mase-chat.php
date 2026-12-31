@@ -13,6 +13,8 @@ use Anthropic\Messages\TextDelta;
 class MASE_Chat {
 	const MAX_HISTORY = 20;
 	const MAX_CHARS   = 2000;
+	/** Limba răspunsului curent (pentru mesajele de eroare). */
+	private static $lang = 'ro';
 
 	public static function register_routes(): void {
 		register_rest_route( 'mase/v1', '/chat', [
@@ -97,7 +99,7 @@ Reguli:
 		return $out;
 	}
 
-	private static function user_turn( string $question, array $chunks ): string {
+	private static function user_turn( string $question, array $chunks, string $lang = 'ro' ): string {
 		$parts = [];
 		if ( $chunks ) {
 			$ctx = [];
@@ -106,41 +108,50 @@ Reguli:
 			}
 			$parts[] = "<fragmente_site>\n" . implode( "\n\n", $ctx ) . "\n</fragmente_site>";
 		}
-		$parts[] = 'Data de azi: ' . wp_date( 'j F Y' ) . '. Anul universitar curent: ' . MASE_Index::academic_year() . '.';
+		$parts[] = 'Data de azi: ' . MASE_Settings::date_text( time() ) . '. Anul universitar curent: ' . MASE_Index::academic_year() . '.';
+		if ( $lang === 'en' ) $parts[] = 'Limba conversației: engleză. Răspunde în engleză (dacă utilizatorul nu scrie clar în altă limbă) și, când există, folosește linkurile către paginile în limba engleză ale site-ului.';
 		$parts[] = 'Întrebarea utilizatorului: ' . $question;
 		return implode( "\n\n", $parts );
 	}
 
 	public static function handle( WP_REST_Request $req ) {
+		// limba paginii de pe care scrie vizitatorul (trimisă de widget); mesajele de eroare apar în aceeași limbă
+		$page_lang = $req->get_param( 'lang' ) === 'en' && MASE_Settings::get( 'english' ) ? 'en' : 'ro';
+		$t = MASE_Settings::texts( $page_lang );
+		self::$lang = $page_lang;
 		if ( ! MASE_Settings::get( 'enabled' ) ) {
 			// pauză: nici apelurile directe la API nu ajung la model (zero cost)
-			return new WP_REST_Response( [ 'error' => 'MASE este momentan în pauză. Revenim în curând.' ], 503 );
+			return new WP_REST_Response( [ 'error' => $t['paused'] ], 503 );
 		}
 		$ip = $_SERVER['REMOTE_ADDR'] ?? '';
 		if ( self::rate_limited( $ip ) ) {
-			return new WP_REST_Response( [ 'error' => 'Prea multe mesaje. Încercați din nou peste un minut.' ], 429 );
+			return new WP_REST_Response( [ 'error' => $t['rate'] ], 429 );
 		}
 		$history = self::parse_messages( $req->get_param( 'messages' ) );
 		if ( ! $history ) {
-			return new WP_REST_Response( [ 'error' => 'Format invalid al conversației.' ], 400 );
+			return new WP_REST_Response( [ 'error' => $t['format'] ], 400 );
 		}
 		$api_key = MASE_Settings::api_key();
 		if ( $api_key === '' ) {
-			return new WP_REST_Response( [ 'error' => 'Asistentul nu este configurat (lipsește cheia API).' ], 503 );
+			return new WP_REST_Response( [ 'error' => $t['nokey'] ], 503 );
 		}
 
 		$question = end( $history )['content'];
+		// limba răspunsului: cea în care scrie vizitatorul; dacă nu reiese din mesaj, limba paginii
+		$lang = MASE_Settings::detect_lang( $question, $page_lang );
+		$t = MASE_Settings::texts( $lang );
+		self::$lang = $lang;
 
 		// 0) răspuns rapid, fără apel la model (cost zero)
-		$quick = MASE_Settings::match_quick_answer( $question );
+		$quick = MASE_Settings::match_quick_answer( $question, $lang );
 		if ( $quick ) {
 			MASE_Log::add( [ 'question' => $question, 'source' => 'rapid', 'answered' => 1, 'ip' => $ip ] );
-			return [ 'answer' => $quick['answer'], 'source' => 'rapid', 'sources' => [], 'flow' => $quick['flow'] ?? null ];
+			return [ 'answer' => $quick['answer'], 'source' => 'rapid', 'sources' => [], 'flow' => $quick['flow'] ?? null, 'lang' => $lang ];
 		}
 
 		$chunks = MASE_Index::search( $question, 4 );
 		$messages = array_slice( $history, 0, -1 );
-		$messages[] = [ 'role' => 'user', 'content' => self::user_turn( $question, $chunks ) ];
+		$messages[] = [ 'role' => 'user', 'content' => self::user_turn( $question, $chunks, $lang ) ];
 
 		$use_web = (bool) MASE_Settings::get( 'web_fallback' ) && ! $chunks && MASE_Settings::web_domains();
 		$params = [
@@ -170,7 +181,7 @@ Reguli:
 
 		if ( $msg->stopReason === 'refusal' ) {
 			MASE_Log::add( [ 'question' => $question, 'source' => 'refuz', 'answered' => 0, 'ip' => $ip, 'duration_ms' => (int) ( ( microtime( true ) - $t0 ) * 1000 ) ] );
-			return [ 'error' => 'Nu pot răspunde la această întrebare. Vă rugăm să contactați secretariatul facultății.' ];
+			return [ 'error' => $t['refusal'] ];
 		}
 		$answer = '';
 		$searched = false;
@@ -195,6 +206,7 @@ Reguli:
 			'answer'  => $answer,
 			'source'  => $source,
 			'sources' => array_values( array_unique( array_column( $chunks, 'url' ) ) ),
+			'lang'    => $lang,
 		];
 	}
 
@@ -221,7 +233,7 @@ Reguli:
 			}
 			$source = $chunks ? 'db' : 'faq';
 			MASE_Log::add( [ 'question' => $question, 'source' => $source, 'answered' => 1, 'ip' => $ip, 'duration_ms' => (int) ( ( microtime( true ) - $t0 ) * 1000 ) ] );
-			$send( [ 'type' => 'done', 'source' => $source, 'sources' => array_values( array_unique( array_column( $chunks, 'url' ) ) ) ] );
+			$send( [ 'type' => 'done', 'source' => $source, 'sources' => array_values( array_unique( array_column( $chunks, 'url' ) ) ), 'lang' => self::$lang ] );
 		} catch ( \Throwable $e ) {
 			$send( [ 'type' => 'error', 'message' => self::error_message( $e ) ] );
 		}
@@ -235,18 +247,19 @@ Reguli:
 			'class'   => get_class( $e ),
 			'message' => mb_substr( $e->getMessage() . ( $e->getPrevious() ? ' | ' . $e->getPrevious()->getMessage() : '' ), 0, 500 ),
 		], DAY_IN_SECONDS );
+		$t = MASE_Settings::texts( self::$lang );
 		if ( $e instanceof AuthenticationException ) {
 			error_log( 'MASE: cheie API invalidă' );
-			return 'Asistentul nu este configurat corect. Contactați administratorul site-ului.';
+			return $t['config'];
 		}
 		if ( $e instanceof RateLimitException ) {
-			return 'Asistentul este foarte solicitat acum. Reîncercați în câteva momente.';
+			return $t['busy'];
 		}
 		if ( $e instanceof APIStatusException || $e instanceof APIConnectionException ) {
 			error_log( 'MASE: ' . get_class( $e ) . ' ' . $e->getMessage() );
-			return 'A apărut o eroare temporară. Vă rugăm să reîncercați.';
+			return $t['temp'];
 		}
 		error_log( 'MASE: eroare neașteptată ' . $e->getMessage() );
-		return 'A apărut o eroare neașteptată. Vă rugăm să reîncercați.';
+		return $t['error'];
 	}
 }

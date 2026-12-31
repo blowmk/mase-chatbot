@@ -3,7 +3,9 @@
 // Încarcă modulul întreg, ca WordPress, și declanșează toate hook-urile: niciun callback lipsă, nicio eroare la salvare.
 $dir = dirname( __DIR__ ) . '/';
 require __DIR__ . '/stubs.php';
-function is_front_page() { return false; } function is_home() { return false; } function fastcgi_finish_request_stub() {}
+function is_front_page() { return false; } function is_home() { return false; } function wp_enqueue_style( ...$a ) {} function wp_add_inline_style( ...$a ) {} function wp_enqueue_script( ...$a ) {}
+function wp_localize_script( $h, $name, $data ) { $GLOBALS['__cfg'] = $data; } function get_locale() { return 'en_US'; } function pll_current_language( $f = 'slug' ) { return $GLOBALS['__pll'] ?? false; }
+ function fastcgi_finish_request_stub() {}
 $live = json_decode( file_get_contents( __DIR__ . '/pagini-site.json' ), true );
 require __DIR__ . '/elementor-stub.php'; elementor_stub( $argv[1] ?? 'elementor' );
 require $dir . 'mase-chatbot.php';
@@ -29,11 +31,17 @@ $before = count( $GLOBALS['__actions']['shutdown'] ?? [] ); do_action( 'template
 echo 'rezervă la vizită (verificare veche de 30h): ' . ( $after > $before ? 'programată' : 'NEPROGRAMATĂ' ) . "\n"; do_action( 'shutdown' );
 $GLOBALS['__transients'] = []; $before = count( $GLOBALS['__actions']['shutdown'] ); do_action( 'template_redirect' ); echo 'rezervă la vizită (verificare recentă): ' . ( count( $GLOBALS['__actions']['shutdown'] ) > $before ? 'PROGRAMATĂ INUTIL' : 'nu rulează' ) . "\n";
 $a = MASE_Settings::match_quick_answer( 'orar' ); echo 'răspuns orar: ' . mb_substr( $a['answer'], 0, 90 ) . "\n";
+// fereastra: în engleză doar pe paginile pe care Polylang le dă ca fiind în engleză (WordPress însuși rulează în engleză pe site)
+$cfg = function ( $pll ) { $GLOBALS['__pll'] = $pll; $GLOBALS['__cfg'] = null; do_action( 'wp_enqueue_scripts' ); return $GLOBALS['__cfg'] ?? []; };
+$c_ro = $cfg( 'ro' ); $c_en = $cfg( 'en' ); $c_none = $cfg( false );
+$ui_ok = ( $c_ro['lang'] ?? '' ) === 'ro' && strpos( $c_ro['greeting'] ?? '', 'Bună' ) !== false && ( $c_en['lang'] ?? '' ) === 'en' && strpos( $c_en['greeting'] ?? '', 'Hello' ) !== false
+	&& ( $c_en['topics'][1]['label'] ?? '' ) === 'Timetable' && ( $c_none['lang'] ?? '' ) === 'ro' && ( $c_en['endpoint'] ?? '' ) === ( $c_ro['endpoint'] ?? 'x' );
+echo 'fereastra pe limbi: ' . ( $ui_ok ? 'OK' : 'GREȘIT ' . json_encode( [ $c_ro['lang'] ?? null, $c_en['lang'] ?? null, $c_none['lang'] ?? null ] ) ) . "\n";
 // actualizarea automată: doar pentru MASE, doar cu depozit setat și opțiunea bifată
 $item = (object) [ 'plugin' => 'mase-chatbot/mase-chatbot.php' ]; $other = (object) [ 'plugin' => 'elementor/elementor.php' ];
 $r = [ MASE_Updater::auto_update( false, $item ), MASE_Updater::auto_update( false, $other ), MASE_Updater::auto_update( null, 'x' ) ];
 MASE_Settings::update( [ 'update_repo' => 'owner/mase-chatbot' ] ); $r[] = MASE_Updater::auto_update( false, $item ); $r[] = MASE_Updater::auto_update( false, $other );
 MASE_Settings::update( [ 'auto_update' => 0 ] ); $r[] = MASE_Updater::auto_update( false, $item );
 $auto_ok = $r === [ false, false, null, true, false, false ]; echo 'actualizare automată: ' . ( $auto_ok ? 'OK' : 'GREȘIT ' . json_encode( $r ) ) . "\n";
-$good = $bad === 0 && $auto_ok && strpos( $a['answer'], ( $argv[1] ?? 'elementor' ) === 'none' ? '⚠️' : '✅' ) === 0;
+$good = $bad === 0 && $auto_ok && $ui_ok && strpos( $a['answer'], ( $argv[1] ?? 'elementor' ) === 'none' ? '⚠️' : '✅' ) === 0;
 echo $good ? "FĂRĂ ERORI\n" : "EȘEC\n"; exit( $good ? 0 : 1 );

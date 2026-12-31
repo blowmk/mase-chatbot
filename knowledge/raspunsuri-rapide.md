@@ -57,7 +57,7 @@ chei: secretariat, secretariatul, secretara, secretar, program cu publicul, prog
 sursa: https://management.ase.ro/secretariat-facultate/
 Secretariatul Facultății de Management: Str. Căderea Bastiliei 2–10, sector 1, București, **sala 0020**. E-mail: secretariat@man.ase.ro. Telefon: 021 319.19.00 / 021 319.19.01.
 **Program cu publicul:** luni 11:00–13:00 · marți 11:00–13:00 și 16:00–18:00 · miercuri 11:00–13:00 · joi 11:00–13:00 și 16:00–18:00 · vineri închis. În sesiuni și vacanțe nu se lucrează cu publicul după ora 16:00.
-Repartizare: Daniela Bombariu (int. 157) – anii I–III ID și masterat; Dumitra Doinița Călărașu (int. 120) – anul I IF și anul III suplimentar IF română, toți anii IF engleză; Lidia Șuțan (int. 230) – anii I–II IF română. Secretar-șef: Gina Cordaș (int. 230).
+Repartizare: Daniela Bombariu (int. 157) – anii I–III și III suplimentar ID, masterat; Dumitra Doinița Călărașu (int. 120) – anii I–III și III suplimentar IF în limba engleză, anul II IF în limba română; Lidia Șuțan (int. 230) – anii I, III și III suplimentar IF în limba română. Secretar-șef: Gina Cordaș (int. 209).
 Detalii și e-mailuri: [Secretariat](https://management.ase.ro/secretariat-facultate/).
 
 # Conducerea facultății

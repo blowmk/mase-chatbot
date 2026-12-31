@@ -88,6 +88,7 @@ class MASE_Index {
 				'post__not_in'   => $exclude,
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
+				'lang'           => '', // Polylang: paginile din toate limbile, indiferent de limba în care rulează cererea
 			] );
 			foreach ( $q->posts as $pid ) {
 				$seen[] = (int) $pid;
@@ -241,20 +242,24 @@ class MASE_Index {
 	 */
 	public static function page_meta( string $text ): array {
 		$meta = [ 'year' => '', 'updated' => '' ];
-		if ( preg_match( '/an(?:ul)?\s+universitar\D{0,12}(20\d\d)\s*[-–\/]\s*(20\d\d)/iu', $text, $m ) && (int) $m[2] === (int) $m[1] + 1 ) {
+		if ( preg_match( '/(?:an(?:ul)?\s+universitar|academic\s+year)\D{0,12}(20\d\d)\s*[-–\/]\s*(20\d\d)/iu', $text, $m ) && (int) $m[2] === (int) $m[1] + 1 ) {
 			$meta['year'] = $m[1] . '/' . $m[2];
 		} elseif ( preg_match( '/\b(20\d\d)\s*[-–\/]\s*(20\d\d)\b/u', $text, $m ) && (int) $m[2] === (int) $m[1] + 1 ) {
 			$meta['year'] = $m[1] . '/' . $m[2];
 		}
-		$months = [ 'ianuarie' => 1, 'februarie' => 2, 'martie' => 3, 'aprilie' => 4, 'mai' => 5, 'iunie' => 6, 'iulie' => 7, 'august' => 8, 'septembrie' => 9, 'octombrie' => 10, 'noiembrie' => 11, 'decembrie' => 12 ];
-		$label = '(?:ultima\s+actualizare|actualizat[ăa]?(?:\s+(?:la|pe|în|in))?)';
-		$date  = '(\d{1,2})\s*[\.\/\-]?\s*([a-zăâîșț]+|\d{1,2})\s*[\.\/\-]?\s*(20\d\d)';
+		$months = [ 'ianuarie' => 1, 'februarie' => 2, 'martie' => 3, 'aprilie' => 4, 'mai' => 5, 'iunie' => 6, 'iulie' => 7, 'august' => 8, 'septembrie' => 9, 'octombrie' => 10, 'noiembrie' => 11, 'decembrie' => 12,
+			'january' => 1, 'february' => 2, 'march' => 3, 'april' => 4, 'may' => 5, 'june' => 6, 'july' => 7, 'september' => 9, 'october' => 10, 'november' => 11, 'december' => 12 ];
+		$label = '(?:ultima\s+actualizare|actualizat[ăa]?(?:\s+(?:la|pe|în|in))?|last\s+updated?|updated(?:\s+on)?)';
+		$date  = '(\d{1,2})\s*[\.\/\-]?\s*([a-zăâîșț]+|\d{1,2})\s*[\.\/\-]?\s*(20\d\d)'; // 25 noiembrie 2026, 15 December 2026, 25.11.2026
+		$usdate = '([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)';                           // December 15, 2026
 		// „Ultima actualizare: 25 noiembrie 2026” sau, în casetele cu cifra deasupra etichetei, „25 noiembrie 2026 Ultima actualizare”
-		foreach ( [ '/' . $label . '\D{0,6}' . $date . '/iu', '/' . $date . '[\s\|\-–:·]{0,4}' . $label . '/iu' ] as $re ) {
-			if ( ! preg_match( $re, $text, $m ) ) continue;
-			$mon = is_numeric( $m[2] ) ? (int) $m[2] : ( $months[ mb_strtolower( $m[2] ) ] ?? 0 );
-			$day = (int) $m[1];
-			if ( $mon >= 1 && $mon <= 12 && $day >= 1 && $day <= 31 ) { $meta['updated'] = sprintf( '%04d-%02d-%02d', (int) $m[3], $mon, $day ); break; }
+		$sep = '[\s\|\-–:·]{0,4}';
+		foreach ( [ [ $label . '\D{0,6}' . $date, 0 ], [ $date . $sep . $label, 0 ], [ $label . '\W{0,6}' . $usdate, 1 ], [ $usdate . $sep . $label, 1 ] ] as [ $re, $us ] ) {
+			if ( ! preg_match( '/' . $re . '/iu', $text, $m ) ) continue;
+			[ $d, $mo, $y ] = $us ? [ $m[2], $m[1], $m[3] ] : [ $m[1], $m[2], $m[3] ];
+			$mon = is_numeric( $mo ) ? (int) $mo : ( $months[ mb_strtolower( $mo ) ] ?? 0 );
+			$day = (int) $d;
+			if ( $mon >= 1 && $mon <= 12 && $day >= 1 && $day <= 31 ) { $meta['updated'] = sprintf( '%04d-%02d-%02d', (int) $y, $mon, $day ); break; }
 		}
 		return $meta;
 	}
@@ -275,9 +280,8 @@ class MASE_Index {
 
 	/** Metadatele (an universitar, ultima actualizare) ale paginilor folosite în răspunsurile rapide (sursa: și >>). */
 	public static function refresh_page_meta(): void {
-		$txt = trim( (string) MASE_Settings::get( 'quick_answers' ) );
-		if ( $txt === '' ) $txt = MASE_Settings::default_quick_answers();
-		preg_match_all( '/^(?:>>|sursa\s*:)\s*(https?:\/\/\S+)/mu', $txt, $mm );
+		$txt = MASE_Settings::quick_text( 'ro' ) . "\n" . MASE_Settings::quick_text( 'en' ); // paginile din ambele limbi
+		preg_match_all( '/^(?:>>|(?:sursa|source)\s*:)\s*(https?:\/\/\S+)/mu', $txt, $mm );
 		$out = [];
 		foreach ( array_unique( $mm[1] ) as $url ) {
 			$post_id = url_to_postid( $url );
@@ -292,8 +296,7 @@ class MASE_Index {
 
 	/** Paginile folosite cu ">> URL | Prefix" în răspunsurile rapide: titlurile și butoanele lor devin pași ghidați. */
 	public static function refresh_auto_flows(): void {
-		$txt = trim( (string) MASE_Settings::get( 'quick_answers' ) );
-		if ( $txt === '' ) $txt = MASE_Settings::default_quick_answers();
+		$txt = MASE_Settings::quick_text( 'ro' ) . "\n" . MASE_Settings::quick_text( 'en' ); // paginile din ambele limbi
 		if ( ! preg_match_all( '/^>>\s*(https?:\/\/\S+)\s*\|/mu', $txt, $mm ) ) { update_option( 'mase_auto_flows', [], false ); self::refresh_page_meta(); return; }
 		$out = [];
 		foreach ( array_unique( $mm[1] ) as $url ) {
