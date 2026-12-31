@@ -1,0 +1,6 @@
+<?php
+function elementor_stub( string $mode ) {
+	if ( $mode === 'none' ) return;
+	eval( 'namespace Elementor; class Frontend { public $calls = 0; public $mode = "elementor"; function get_builder_content_for_display( $id ) { $this->calls++; if ( $this->mode === "renderfail" ) return ""; if ( $this->mode === "alert" ) return "<div class=\"elementor-alert elementor-alert-danger\">Invalid Data: The Template ID cannot be the same as the currently edited template. Please choose a different one.</div>"; if ( $this->mode === "throw" ) throw new \Error( "eroare la redare" ); $d = json_decode( is_string( $GLOBALS["__meta"][ $id ]["_elementor_data"] ?? null ) ? $GLOBALS["__meta"][ $id ]["_elementor_data"] : "[]", true ); if ( ! $d || empty( $d[0]["elements"][0]["settings"]["html"] ) ) return ""; echo "zgomot"; return "<div data-elementor-type=\"wp-page\" class=\"elementor\"><div class=\"e-con\"><div class=\"elementor-widget-container\">" . $d[0]["elements"][0]["settings"]["html"] . "</div></div></div>"; } } class Plugin { public static $instance; public $frontend; }' );
+	\Elementor\Plugin::$instance = new \Elementor\Plugin(); \Elementor\Plugin::$instance->frontend = new \Elementor\Frontend(); \Elementor\Plugin::$instance->frontend->mode = $mode;
+}

@@ -1,0 +1,58 @@
+name: Testare și publicare
+
+# La fiecare modificare trimisă pe ramura principală: se rulează testele și, dacă numărul de versiune
+# din mase-chatbot.php nu a mai fost publicat, se creează versiunea (Release) cu arhiva mase-chatbot.zip.
+# Site-ul citește ultima versiune publicată și o instalează singur.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versiunea PHP
+        run: php -v
+
+      - name: Teste
+        run: bash tests/run.sh
+
+      - name: Versiunea din modul
+        id: v
+        run: |
+          V=$(sed -n 's/^ \* Version: *//p' mase-chatbot.php | tr -d '[:space:]')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then echo "exists=yes" >> "$GITHUB_OUTPUT"; else echo "exists=no" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Arhiva modulului
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.v.outputs.exists == 'no'
+        run: |
+          mkdir -p build/mase-chatbot
+          # toate fișierele modulului, fără teste și fără fișierele depozitului
+          git ls-files -z | grep -zv -E '^(tests/|\.github/|\.gitignore$|README\.md$)' | xargs -0 cp --parents -t build/mase-chatbot
+          (cd build && zip -qr mase-chatbot.zip mase-chatbot)
+          # arhiva trebuie să conțină modulul complet, în folderul mase-chatbot
+          unzip -l build/mase-chatbot.zip | grep -q 'mase-chatbot/mase-chatbot.php'
+          unzip -l build/mase-chatbot.zip | grep -q 'mase-chatbot/vendor/autoload.php'
+          if unzip -l build/mase-chatbot.zip | grep -q 'mase-chatbot/tests/'; then echo 'testele nu trebuie să fie în arhivă'; exit 1; fi
+          awk '/^= ${{ steps.v.outputs.version }} =$/{f=1;next} /^= .* =$/{f=0} f' readme.txt > build/notes.txt
+
+      - name: Publicare versiune
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.v.outputs.exists == 'no'
+        run: gh release create "v${{ steps.v.outputs.version }}" build/mase-chatbot.zip --title "MASE ${{ steps.v.outputs.version }}" --notes-file build/notes.txt --target "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
